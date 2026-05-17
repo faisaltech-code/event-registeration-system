@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Event Registration System</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    input, button { padding: 8px; margin: 5px; }
+    .box { border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+<h1>Event Registration System</h1>
+
+<!-- REGISTER -->
+<div class="box">
+  <h2>Register</h2>
+  <input id="rname" placeholder="Name"><br>
+  <input id="remail" placeholder="Email"><br>
+  <input id="rpass" placeholder="Password" type="password"><br>
+  <button onclick="register()">Register</button>
+</div>
+
+<!-- LOGIN -->
+<div class="box">
+  <h2>Login</h2>
+  <input id="lemail" placeholder="Email"><br>
+  <input id="lpass" placeholder="Password" type="password"><br>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- EVENTS -->
+<div class="box">
+  <h2>Events</h2>
+  <button onclick="loadEvents()">Load Events</button>
+  <div id="events"></div>
+</div>
+
+<!-- MY REGISTRATIONS -->
+<div class="box">
+  <h2>My Registrations</h2>
+  <button onclick="loadMyRegs()">Load My Registrations</button>
+  <div id="myregs"></div>
+</div>
+
+<script>
+let token = "";
+
+/* REGISTER */
+async function register() {
+  const res = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: rname.value,
+      email: remail.value,
+      password: rpass.value
+    })
+  });
+
+  alert(await res.text());
+}
+
+/* LOGIN */
+async function login() {
+  const res = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: lemail.value,
+      password: lpass.value
+    })
+  });
+
+  const data = await res.json();
+  token = data.token;
+
+  alert("Login successful!");
+}
+
+/* LOAD EVENTS */
+async function loadEvents() {
+  const res = await fetch("/api/events");
+  const data = await res.json();
+
+  events.innerHTML = data.map(e => `
+    <div>
+      <b>${e.title}</b> - ${e.date}
+      <button onclick="registerEvent(${e.id})">Register</button>
+    </div>
+  `).join("");
+}
+
+/* REGISTER FOR EVENT */
+async function registerEvent(eventId) {
+  await fetch("/api/registrations", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": token
+    },
+    body: JSON.stringify({ eventId })
+  });
+
+  alert("Registered!");
+}
+
+/* MY REGISTRATIONS */
+async function loadMyRegs() {
+  const res = await fetch("/api/registrations/my", {
+    headers: { "Authorization": token }
+  });
+
+  const data = await res.json();
+
+  myregs.innerHTML = data.map(r => `
+    <div>
+      Event: ${r.title} (ID: ${r.eventId})
+      <button onclick="cancelReg(${r.id})">Cancel</button>
+    </div>
+  `).join("");
+}
+
+/* CANCEL REGISTRATION */
+async function cancelReg(id) {
+  await fetch("/api/registrations/${id}", {
+    method: "DELETE",
+    headers: { "Authorization": token }
+  });
+
+  alert("Cancelled");
+}
+</script>
+
+</body>
+</html>
